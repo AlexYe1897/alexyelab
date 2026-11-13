@@ -310,8 +310,22 @@
     font-size: calc(var(--reading-base-font-size) * 0.8888889);
   }
 
+  .article-prose.prose :where(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--site-line-strong) transparent;
+  }
+
   .article-prose.prose[data-reading-content] :where(th, td) {
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .article-prose.prose :where(th) {
+    white-space: nowrap;
   }
 
   @media (max-width: 39.999rem) {

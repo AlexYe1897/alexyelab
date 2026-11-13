@@ -166,8 +166,20 @@ const postsWithInfo = posts
 
 <script>
   const normalize = (value: string) => value.trim().toLocaleLowerCase();
+  let blogSearchController: AbortController | undefined;
+  let blogSearchFrame: number | undefined;
+
+  const cleanupBlogSearch = () => {
+    blogSearchController?.abort();
+    blogSearchController = undefined;
+    if (blogSearchFrame !== undefined) {
+      window.cancelAnimationFrame(blogSearchFrame);
+      blogSearchFrame = undefined;
+    }
+  };
 
   const initializeBlogSearch = () => {
+    cleanupBlogSearch();
     const searchInput =
       document.querySelector<HTMLInputElement>('#blog-search');
     const searchStatus = document.querySelector<HTMLElement>('#search-status');
@@ -177,6 +189,9 @@ const postsWithInfo = posts
     );
 
     if (!searchInput || !searchStatus || !emptyMessage) return;
+
+    blogSearchController = new AbortController();
+    const { signal } = blogSearchController;
 
     const updateSearch = () => {
       const query = normalize(searchInput.value);
@@ -210,18 +225,21 @@ const postsWithInfo = posts
     const initialQuery = new URL(window.location.href).searchParams.get('q');
     if (initialQuery) searchInput.value = initialQuery;
 
-    let scheduledFrame: number | undefined;
     const scheduleSearch = () => {
-      if (scheduledFrame !== undefined) cancelAnimationFrame(scheduledFrame);
-      scheduledFrame = requestAnimationFrame(() => {
+      if (blogSearchFrame !== undefined) {
+        window.cancelAnimationFrame(blogSearchFrame);
+      }
+      blogSearchFrame = window.requestAnimationFrame(() => {
+        if (signal.aborted) return;
+        blogSearchFrame = undefined;
         updateSearch();
-        scheduledFrame = undefined;
       });
     };
 
-    searchInput.addEventListener('input', scheduleSearch);
+    searchInput.addEventListener('input', scheduleSearch, { signal });
     updateSearch();
   };
 
+  document.addEventListener('astro:before-swap', cleanupBlogSearch);
   document.addEventListener('astro:page-load', initializeBlogSearch);
 </script>

@@ -73,8 +73,20 @@ const projects = (await getCollection('projects', ({ data }) => !data.draft))
 
 <script>
   const normalize = (value: string) => value.trim().toLocaleLowerCase();
+  let projectSearchController: AbortController | undefined;
+  let projectSearchFrame: number | undefined;
+
+  const cleanupProjectSearch = () => {
+    projectSearchController?.abort();
+    projectSearchController = undefined;
+    if (projectSearchFrame !== undefined) {
+      window.cancelAnimationFrame(projectSearchFrame);
+      projectSearchFrame = undefined;
+    }
+  };
 
   const initializeProjectSearch = () => {
+    cleanupProjectSearch();
     const searchInput =
       document.querySelector<HTMLInputElement>('#project-search');
     const searchStatus = document.querySelector<HTMLElement>(
@@ -88,6 +100,9 @@ const projects = (await getCollection('projects', ({ data }) => !data.draft))
     );
 
     if (!searchInput || !searchStatus || !emptyMessage) return;
+
+    projectSearchController = new AbortController();
+    const { signal } = projectSearchController;
 
     const updateSearch = () => {
       const query = normalize(searchInput.value);
@@ -121,18 +136,21 @@ const projects = (await getCollection('projects', ({ data }) => !data.draft))
     const initialQuery = new URL(window.location.href).searchParams.get('q');
     if (initialQuery) searchInput.value = initialQuery;
 
-    let scheduledFrame: number | undefined;
     const scheduleSearch = () => {
-      if (scheduledFrame !== undefined) cancelAnimationFrame(scheduledFrame);
-      scheduledFrame = requestAnimationFrame(() => {
+      if (projectSearchFrame !== undefined) {
+        window.cancelAnimationFrame(projectSearchFrame);
+      }
+      projectSearchFrame = window.requestAnimationFrame(() => {
+        if (signal.aborted) return;
+        projectSearchFrame = undefined;
         updateSearch();
-        scheduledFrame = undefined;
       });
     };
 
-    searchInput.addEventListener('input', scheduleSearch);
+    searchInput.addEventListener('input', scheduleSearch, { signal });
     updateSearch();
   };
 
+  document.addEventListener('astro:before-swap', cleanupProjectSearch);
   document.addEventListener('astro:page-load', initializeProjectSearch);
 </script>

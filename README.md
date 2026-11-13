@@ -65,6 +65,8 @@
 
 项目没有引入 React、Vue 或 Svelte。搜索、主题、移动菜单、目录跟随和代码复制等交互使用少量原生 JavaScript 实现。
 
+当前锁定版本为 Astro 7.3.8、`@astrojs/markdown-satteri` 0.4.3、Sätteri 0.10.5 和 KaTeX 0.19.1，具体安装结果以 `package-lock.json` 为准。Astro 暂保留 7.3 修复线，但其间接依赖链 `unifont` → `undici` 8.x 要求 Node.js `>=22.19.0`，因此项目最低要求已同步提高到 `>=22.19.0`，不能只按 Astro 本身的版本要求判断。Astro 7.4.x 要求更高的 Node.js `>=22.23.4`，本轮未升级。
+
 `astro.config.mjs` 当前未显式设置 `output`，实际构建使用 Astro 当前默认的静态输出行为，产物生成到 `dist/`。
 
 ## 项目结构
@@ -78,7 +80,9 @@
 │  ├─ favicon.svg
 │  └─ og-default.png             # 默认社交分享图
 ├─ scripts/
-│  └─ build-fonts.mjs            # 扫描源码并生成中文字体子集
+│  ├─ build-fonts.mjs            # 扫描源码并生成中文字体子集
+│  └─ check-built-site.mjs       # 静态产物、站内引用、公式与分享图检查
+├─ tests/                       # 数学公式、搜索历史、标签去重与字号偏好回归
 ├─ src/
 │  ├─ assets/
 │  │  ├─ font-source/            # 中文字体源文件
@@ -152,7 +156,7 @@ draft: false
 2. 正文使用普通 Markdown。页面会根据 `title` 显示主标题，正文建议从 `##` 开始；桌面目录只收集 `##` 和 `###`。
 3. 启动开发服务器后，新增或修改内容会被读取并刷新页面，无需手动修改卡片或路由代码。
 4. 当前 `draft: true` 的内容在开发和生产环境中都会被过滤，不生成详情页。本地检查排版需临时设为 `false`；未准备发布时，应在提交或构建发布前恢复为 `true`。独立的本地草稿预览尚未实现。
-5. 发布前运行 `npm run build`，再检查本地生产预览。正式站点是静态文件，新增 Markdown 仍需重新构建并发布 `dist/` 才会上线。
+5. 发布前运行 `npm run validate`，再检查本地生产预览。正式站点是静态文件，新增 Markdown 仍需重新构建并发布 `dist/` 才会上线。
 
 需要注意：
 
@@ -165,6 +169,31 @@ draft: false
 - `draft` 只控制网站展示，不是保密机制。Markdown 一旦提交到公开 GitHub 仓库，正文仍可被读取。
 
 内容量仍较少，因此 Blog 暂未启用分页。
+
+### 文章图片与代码附件
+
+文章保存在 `src/content/blog/`，配套图片和可下载代码按文章单独放在 `public/blog-assets/`。例如 `2026-11-13-machine-learning-p1.md` 的资源组织为：
+
+```text
+public/blog-assets/machine-learning-p1/
+├─ images/                              # 文章图片
+├─ code/                                # 原始 Python 脚本
+└─ machine-learning-p1-examples.zip      # 保留 code/、images/ 与使用说明的完整示例
+```
+
+`public/` 中的文件会原样复制到站点根目录，Markdown 链接不要包含 `public/` 前缀，也不要使用本机桌面路径，参见 [Astro 图片文档](https://docs.astro.build/en/guides/images/#images-in-markdown-files)：
+
+```markdown
+![回归损失示意图](/blog-assets/machine-learning-p1/images/regression-loss.png)
+
+[查看或保存 Python 源码](/blog-assets/machine-learning-p1/code/linear_regression_demo.py)
+
+[下载完整示例（ZIP）](/blog-assets/machine-learning-p1/machine-learning-p1-examples.zip)
+```
+
+正文中使用带 `python` 语言标记的围栏代码块，可获得语法高亮和复制按钮；网站只展示代码，不执行脚本。单独的 `.py` 链接可用于查看或另存源码，具体打开行为取决于浏览器与托管环境。需要运行完整示例时，优先下载 ZIP 并按其中的 README 操作，保留 `code/` 与 `images/` 的相对目录关系。
+
+下一篇文章使用自己的稳定资源目录；已发布的资源路径不要随意改动。提交或发布内容时，将 Markdown 与对应的图片、代码和 ZIP 一起纳入，避免上线后出现缺图或附件失效。
 
 ### 数学公式
 
@@ -189,10 +218,10 @@ $$
 
 ### 环境要求
 
-- Node.js `>=22.12.0`
+- Node.js `>=22.19.0`
 - npm（随受支持的 Node.js 版本安装）
 
-迁移后的 Mac 环境已使用 Node.js 26.9.0、npm 11.19.1 完成安装、开发服务器和正式构建验证；2026-10-05 核对时本机版本仍相同。仓库未提供 `.nvmrc`，实际最低要求以 `package.json` 的 `engines` 为准，不假定生产环境与本机版本相同。
+迁移后的 Mac 环境已使用 Node.js 26.9.0、npm 11.19.1 完成安装、开发服务器和正式构建验证；2026-11-11 本轮完整本地验证也已通过。仓库未提供 `.nvmrc`，实际最低要求以 `package.json` 的 `engines` 为准，不假定生产环境与本机版本相同。服务器 Node.js 版本尚未确认，部署前必须确认生产构建环境满足 `>=22.19.0`；本轮仅保留本地修改，不推送或部署。
 
 ### 安装依赖
 
@@ -200,7 +229,7 @@ $$
 npm ci
 ```
 
-`package-lock.json` 当前记录的依赖下载地址使用 `registry.npmmirror.com`。这是仓库当前的实际状态，是否长期保留仍待确认。
+`package-lock.json` 此前混合使用 `registry.npmmirror.com` 和 `registry.npmjs.org`；2026-11-11 维护后，当前记录的依赖下载地址均使用官方 `registry.npmjs.org`，以锁文件实际内容为准。
 
 ### 启动开发服务器
 
@@ -220,9 +249,20 @@ npm run astro -- dev stop
 
 ### 检查与构建
 
+完整本地验证：
+
+```sh
+npm run validate
+```
+
+该命令依次执行 `npm run test`、`npm run build` 和 `npm run test:build`。当前 15 项测试覆盖数学公式、搜索生命周期与历史状态、标签去重、文章字号偏好校验；原有 6 项公式测试仍可单独通过 `npm run test:math` 运行。
+
+也可以分别执行检查与构建：
+
 ```sh
 npm run check
 npm run build
+npm run test:build
 ```
 
 `npm run build` 会依次执行：
@@ -230,6 +270,10 @@ npm run build
 1. 扫描 `src/` 中使用的中文字符并生成字体子集；
 2. 运行 `astro check`；
 3. 执行 Astro 静态构建。
+
+`npm run test:build` 读取已有 `dist/`，检查页面 metadata、canonical、站内资源与锚点、公式及 MathML、公式字体引用和分享图 PNG 格式，不会重新构建。2026-11-11 本地验证得到 22 个页面、690 个本地引用、219 个公式和 59 个公式字体引用；Astro 检查 0 错误、0 警告、0 hint。这些计数会随内容变化，且不代表已完成浏览器交互或生产环境验收。重复正文主标题会作为非阻塞内容提示，不会自动改写文章。
+
+本轮依赖审计报告 0 个已知漏洞。`package.json` 对 Typography 的间接依赖 `postcss-selector-parser` 设置了兼容 6.x 的安全补丁覆盖；后续升级应核对是否仍需保留覆盖，并重新验证，不以强制跨主版本升级代替兼容性检查。
 
 生成的 `public/fonts/noto-sans-sc-site.woff2`、Astro 缓存和 `dist/` 均不会提交到 Git。
 
@@ -251,6 +295,8 @@ npm run astro -- preview stop
 
 生产发布由仓库外的环境配置负责。仓库当前不包含 GitHub Actions 检查或发布工作流，也不能仅凭本地构建成功确认线上已经更新。
 
+当前发布前置条件：先确认生产构建环境的 Node.js 满足 `>=22.19.0`，再决定推送或部署；服务器版本未核实前，本轮修改仅保留在本地。
+
 公开内容只记录架构和通用开发流程，不提供服务器账户、实际目录、部署入口、生产拓扑、凭据或具体安全配置。原始完整交接文档仅保留为本地历史参考，公开维护上下文使用 `PROJECT_CONTEXT_PUBLIC.md`；提交前应检查暂存内容，避免将私有记录或环境文件加入仓库。
 
 ## 当前边界与后续方向
@@ -259,8 +305,8 @@ npm run astro -- preview stop
 
 - 扩充真实 Blog 内容；
 - 完善项目正文和实际进度；
-- 增加仅开发环境可用的草稿预览，再按需要评估更新时间和数学公式支持；
-- 补充不依赖生产凭据的自动构建检查与关键交互回归检查；
+- 增加仅开发环境可用的草稿预览，再按需要评估可选更新时间字段；
+- 持续运行已有本地回归与产物检查，再补充真实浏览器交互回归；按需接入不依赖生产凭据的 CI 检查；
 - 在真实 iPhone/Safari 和正式站点继续检查响应式、主题、字体与页面过渡；
 - 内容明显增多后，再评估分页、分类导航或更完整的检索能力。
 
