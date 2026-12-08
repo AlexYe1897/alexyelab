@@ -92,6 +92,7 @@ AGENTS.md / CLAUDE.md        # 本地开发及 Astro 文档约定
 - `ExpandableSearch.astro`：图标展开式实时搜索，查询词同步到 `?q=`。
 - `TableOfContents.astro`：桌面端 h2/h3 目录、编号、当前章节跟随和内部滚动。
 - `CodeBlockEnhancer.astro`：代码语言栏与复制按钮。
+- `ArticleImageViewer.astro`：Blog/Projects 正文图片的大图弹层、缩放与原图入口，页面切换前清理状态。
 - `BackToTop.astro`：详情页返回顶部按钮。
 - `ReadingFontControls.astro`：阅读时间旁的轻量字号加减按钮、悬停/键盘提示与浏览器偏好记忆。
 - `DisplayTitleText.astro`：标题中中英文/数字的字重呈现。
@@ -140,7 +141,8 @@ AGENTS.md / CLAUDE.md        # 本地开发及 Astro 文档约定
 
 - TOC 只收集 h2/h3，自动编号，仅在大屏显示，长目录可内部滚动并跟随当前章节。
 - 代码块保留具体语言名称，提供复制按钮。
-- Blog 表格单元格允许长网址等连续文本换行，避免窄屏或放大字号时被裁切。
+- Blog 与 Projects 的普通正文图片可点击放大，桌面悬停或键盘聚焦时在右下角渐显放大图标；弹层支持相对适应窗口尺寸的 100%–400% 缩放、原图新标签页与关闭后恢复阅读位置。图片已有链接时保留原行为，装饰图和 `data-no-zoom` 图片可排除，HTML 图片可通过 `data-full-src` 显式指定大图。手机放大后可在图片区域滑动，不拦截浏览器原生缩放，未新增依赖。
+- 正文宽表格在自身区域横向滚动，数字和英文不强制拆开，避免窄屏或放大字号时挤碎单元格。
 - 详情页在滚动超过约 600px 后显示返回顶部。
 - 正式站点为 `https://alexyelab.com`。
 - Layout 统一输出 title、description、canonical、Open Graph、Twitter Card 和 JSON-LD。
@@ -260,7 +262,7 @@ npm run astro -- dev stop
 
 **计划中，但未承诺全部实施：**
 
-- 继续扩充真实 Blog 内容；目前已有 KV Cache、本地模型部署、Taming the Titans 阅读笔记和机器学习与 PyTorch 入门记录四篇文章。
+- 继续扩充真实 Blog 内容；目前已有 KV Cache、本地模型部署、Taming the Titans 阅读笔记和机器学习与 PyTorch 入门记录四篇文章。Taming the Titans 已在 2026-12-08 同步为第 2—8 节及附录 A 的完善版，文件为 `2026-10-14-taming-titans.md`；中文页面标题保留，旧中文网址生成静态跳转页。
 - 完善其余两个项目的正文和真实进度，避免示例感。
 - 增加仅开发环境可用的草稿预览，正式构建仍过滤草稿；按实际需求评估可选更新时间字段。
 - 持续运行已有本地测试与产物检查，逐步补充真实浏览器的搜索、目录历史、主题和移动菜单回归；按需接入不连接生产凭据的 CI 检查。

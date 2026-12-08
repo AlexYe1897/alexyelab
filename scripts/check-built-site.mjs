@@ -52,6 +52,19 @@ function resolveOutput(url) {
 }
 
 const pages = files(dist).filter((filename) => filename.endsWith('.html'));
+const redirects = new Map();
+for (const [from, destination] of Object.entries(config.redirects ?? {})) {
+  const output = resolveOutput(new URL(from, site));
+  const target = new URL(destination, site);
+  assert.ok(output, `Missing configured redirect page ${from}`);
+  assert.equal(
+    target.origin,
+    site.origin,
+    `${from}: unexpected redirect origin`,
+  );
+  assert.ok(resolveOutput(target), `${from}: missing redirect target`);
+  redirects.set(output, target);
+}
 let mathCount = 0;
 let mathmlCount = 0;
 let references = 0;
@@ -74,25 +87,64 @@ for (const filename of pages) {
     site.origin,
     `${label}: unexpected canonical origin`,
   );
-  assert.equal(
-    resolveOutput(pageURL),
-    filename,
-    `${label}: canonical points to a different page`,
-  );
-  assert.ok(
-    tags.some(
-      (tag) =>
-        attribute(tag, 'name') === 'description' &&
-        attribute(tag, 'content')?.trim(),
-    ),
-    `${label}: missing description`,
-  );
-  const headings = (html.match(/<h1\b/g) ?? []).length;
-  assert.ok(headings >= 1, `${label}: missing primary heading`);
-  if (headings > 1)
-    contentWarnings.push(
-      `${label}: ${headings} H1 headings; check duplicate body titles.`,
+  const redirect = redirects.get(filename);
+  if (redirect) {
+    assert.equal(
+      pageURL.href,
+      redirect.href,
+      `${label}: wrong redirect canonical`,
     );
+    const refresh = tags.find(
+      (tag) => attribute(tag, 'http-equiv')?.toLowerCase() === 'refresh',
+    );
+    const content = refresh && attribute(refresh, 'content');
+    assert.match(
+      content ?? '',
+      /^0;\s*url=.+$/i,
+      `${label}: missing immediate redirect`,
+    );
+    assert.equal(
+      new URL(content.replace(/^0;\s*url=/i, ''), site).href,
+      redirect.href,
+      `${label}: wrong refresh destination`,
+    );
+    assert.ok(
+      tags.some(
+        (tag) =>
+          attribute(tag, 'name') === 'robots' &&
+          /\bnoindex\b/.test(attribute(tag, 'content') ?? ''),
+      ),
+      `${label}: redirect must be noindex`,
+    );
+    assert.ok(
+      tags.some(
+        (tag) =>
+          tag.startsWith('<a ') &&
+          new URL(attribute(tag, 'href') ?? '', site).href === redirect.href,
+      ),
+      `${label}: missing fallback link to redirect target`,
+    );
+  } else {
+    assert.equal(
+      resolveOutput(pageURL),
+      filename,
+      `${label}: canonical points to a different page`,
+    );
+    assert.ok(
+      tags.some(
+        (tag) =>
+          attribute(tag, 'name') === 'description' &&
+          attribute(tag, 'content')?.trim(),
+      ),
+      `${label}: missing description`,
+    );
+    const headings = (html.match(/<h1\b/g) ?? []).length;
+    assert.ok(headings >= 1, `${label}: missing primary heading`);
+    if (headings > 1)
+      contentWarnings.push(
+        `${label}: ${headings} H1 headings; check duplicate body titles.`,
+      );
+  }
   mathCount += (html.match(/class="katex"/g) ?? []).length;
   mathmlCount += (html.match(/<math(?:\s|>)/g) ?? []).length;
   assert.doesNotMatch(
@@ -197,7 +249,7 @@ assert.equal(image.readUInt32BE(16), 1200, 'Share image must be 1200 px wide.');
 assert.equal(image.readUInt32BE(20), 630, 'Share image must be 630 px high.');
 
 console.log(
-  `Built-site checks passed: ${pages.length} pages, ${references} local references, ${mathCount} formulas, ${mathFonts} math font references, valid PNG share image.`,
+  `Built-site checks passed: ${pages.length} pages (${redirects.size} redirects), ${references} local references, ${mathCount} formulas, ${mathFonts} math font references, valid PNG share image.`,
 );
 for (const warning of contentWarnings)
   console.warn(`Content advisory (non-blocking): ${warning}`);

@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import TableOfContents from '../../components/TableOfContents.astro';
 import CodeBlockEnhancer from '../../components/CodeBlockEnhancer.astro';
+import ArticleImageViewer from '../../components/ArticleImageViewer.astro';
 import DisplayTitleText from '../../components/DisplayTitleText.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import Layout from '../../layouts/Layout.astro';
@@ -143,4 +144,5 @@ const statusLabels = {
     </article>
   </div>
   <BackToTop />
+  <ArticleImageViewer />
 </Layout>

@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import { getCollection, render } from 'astro:content';
 import TableOfContents from '../../components/TableOfContents.astro';
 import CodeBlockEnhancer from '../../components/CodeBlockEnhancer.astro';
+import ArticleImageViewer from '../../components/ArticleImageViewer.astro';
 import DisplayTitleText from '../../components/DisplayTitleText.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import ReadingFontControls from '../../components/ReadingFontControls.astro';
@@ -203,4 +204,5 @@ const { wordCount, readingTime } = getReadingStats(post.body);
     </article>
   </div>
   <BackToTop />
+  <ArticleImageViewer />
 </Layout>

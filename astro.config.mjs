@@ -10,6 +10,11 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   site: 'https://alexyelab.com',
 
+  redirects: {
+    '/blog/2026-10-14-taming-the-titans-第2节与第3节阅读笔记':
+      '/blog/2026-10-14-taming-titans',
+  },
+
   integrations: [sitemap()],
 
   vite: {

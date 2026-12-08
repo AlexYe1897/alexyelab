@@ -1,0 +1,639 @@
+<dialog
+  data-article-image-viewer
+  aria-labelledby="article-image-viewer-title"
+  class="article-image-dialog"
+>
+  <h2 id="article-image-viewer-title" class="viewer-title">文章图片查看器</h2>
+  <div class="viewer-toolbar">
+    <div class="viewer-controls" role="group" aria-label="图片缩放">
+      <button
+        data-image-zoom-out
+        type="button"
+        class="viewer-control"
+        aria-label="缩小图片"
+        title="缩小图片"
+        disabled>−</button
+      >
+      <output
+        data-image-scale
+        aria-live="polite"
+        aria-label="相对适应窗口的缩放比例">100%</output
+      >
+      <button
+        data-image-zoom-in
+        type="button"
+        class="viewer-control"
+        aria-label="放大图片"
+        title="放大图片"
+        disabled>+</button
+      >
+      <button
+        data-image-reset
+        type="button"
+        class="viewer-control viewer-text-control"
+        title="适应窗口"
+        disabled>适应</button
+      >
+    </div>
+    <div class="viewer-controls">
+      <a
+        data-image-original
+        class="viewer-control viewer-text-control"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="查看原图（新标签页）"
+        title="查看原图（新标签页）">原图</a
+      >
+      <button
+        data-image-close
+        type="button"
+        class="viewer-control"
+        aria-label="关闭图片查看器"
+        title="关闭（Esc）"
+        autofocus
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          ><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"></path></svg
+        >
+      </button>
+    </div>
+  </div>
+  <div
+    data-image-viewport
+    class="viewer-viewport"
+    tabindex="0"
+    role="region"
+    aria-label="图片区域，放大后可滚动查看"
+  >
+    <div class="viewer-canvas">
+      <p data-image-status class="viewer-status" role="status">正在加载图片…</p>
+      <img
+        data-viewer-image
+        class="viewer-image"
+        alt=""
+        decoding="async"
+        draggable="false"
+        hidden
+      />
+    </div>
+  </div>
+</dialog>
+
+<style>
+  :global(.article-prose a[data-article-image-trigger]) {
+    position: relative;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  :global(.article-prose a[data-article-image-trigger] img) {
+    cursor: zoom-in;
+  }
+
+  :global(.article-prose a[data-article-image-trigger]:focus-visible img) {
+    outline: 2px solid var(--site-focus);
+    outline-offset: 4px;
+  }
+
+  :global(.article-prose .article-image-expand-icon) {
+    position: absolute;
+    right: 0.625rem;
+    bottom: 0.625rem;
+    display: flex;
+    width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 0.375rem;
+    background: rgb(12 23 18 / 78%);
+    color: #edf7f2;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0.2rem);
+    transition:
+      opacity var(--site-motion-fast) var(--site-ease-standard),
+      transform var(--site-motion-base) var(--site-ease-standard);
+  }
+
+  :global(.article-prose .article-image-expand-icon svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  :global(
+    .article-prose
+      a[data-article-image-trigger]:focus-visible
+      .article-image-expand-icon
+  ) {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :global(
+      .article-prose
+        a[data-article-image-trigger]:hover
+        .article-image-expand-icon
+    ) {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .article-image-dialog {
+    width: min(76rem, calc(100vw - 1rem));
+    height: min(54rem, calc(100dvh - 1rem));
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: var(--site-radius-panel);
+    background: rgb(12 18 16 / 97%);
+    color: #edf7f2;
+    color-scheme: dark;
+    box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 35%);
+  }
+
+  .article-image-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    animation: image-viewer-in var(--site-motion-fast) var(--site-ease-standard);
+  }
+
+  .article-image-dialog::backdrop {
+    background: rgb(2 8 6 / 78%);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .viewer-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .viewer-toolbar,
+  .viewer-controls {
+    display: flex;
+    align-items: center;
+  }
+
+  .viewer-toolbar {
+    flex-shrink: 0;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    background: rgb(21 31 26 / 88%);
+  }
+
+  .viewer-controls {
+    gap: 0.125rem;
+  }
+
+  .viewer-control {
+    display: inline-flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    border: 0;
+    border-radius: var(--site-radius-control);
+    background: transparent;
+    color: inherit;
+    font-size: 1.35rem;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--site-motion-fast)
+      var(--site-ease-standard);
+  }
+
+  .viewer-control:hover:not(:disabled) {
+    background: rgb(156 232 199 / 12%);
+  }
+
+  .viewer-control:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .viewer-control:focus-visible,
+  .viewer-viewport:focus-visible {
+    outline: 2px solid #91e6c1;
+    outline-offset: -3px;
+  }
+
+  .viewer-control svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .viewer-text-control {
+    font-size: 0.8125rem;
+  }
+
+  [data-image-scale] {
+    min-width: 2.25rem;
+    color: #b7c8be;
+    font-family: var(--site-font-mono);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .viewer-viewport {
+    flex: 1;
+    min-height: 0;
+    padding: 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .viewer-canvas {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+    min-height: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .viewer-image {
+    display: block;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    flex-shrink: 0;
+    border-radius: 0.25rem;
+  }
+
+  .viewer-image[hidden],
+  .viewer-status[hidden] {
+    display: none;
+  }
+
+  .viewer-status {
+    max-width: 22rem;
+    margin: 0;
+    padding: 1rem;
+    color: #b7c8be;
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  @keyframes image-viewer-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .article-image-dialog[open] {
+      animation: none;
+    }
+    .viewer-control {
+      transition: none;
+    }
+
+    :global(.article-prose .article-image-expand-icon) {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  let imageViewerCleanup: (() => void) | undefined;
+
+  const cleanupArticleImageViewer = () => {
+    imageViewerCleanup?.();
+    imageViewerCleanup = undefined;
+  };
+
+  const initializeArticleImageViewer = () => {
+    cleanupArticleImageViewer();
+    const dialog = document.querySelector<HTMLDialogElement>(
+      '[data-article-image-viewer]',
+    );
+    if (!dialog) return;
+
+    const image = dialog.querySelector<HTMLImageElement>('[data-viewer-image]');
+    const viewport = dialog.querySelector<HTMLElement>('[data-image-viewport]');
+    const status = dialog.querySelector<HTMLElement>('[data-image-status]');
+    const scale = dialog.querySelector<HTMLOutputElement>('[data-image-scale]');
+    const original = dialog.querySelector<HTMLAnchorElement>(
+      '[data-image-original]',
+    );
+    const zoomIn = dialog.querySelector<HTMLButtonElement>(
+      '[data-image-zoom-in]',
+    );
+    const zoomOut = dialog.querySelector<HTMLButtonElement>(
+      '[data-image-zoom-out]',
+    );
+    const reset = dialog.querySelector<HTMLButtonElement>('[data-image-reset]');
+    const close = dialog.querySelector<HTMLButtonElement>('[data-image-close]');
+    if (
+      !image ||
+      !viewport ||
+      !status ||
+      !scale ||
+      !original ||
+      !zoomIn ||
+      !zoomOut ||
+      !reset ||
+      !close
+    )
+      return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    let loadController: AbortController | undefined;
+    let trigger: HTMLAnchorElement | undefined;
+    let zoom = 1;
+    let fitWidth = 0;
+    let ready = false;
+    let savedScroll = { left: 0, top: 0 };
+    let scrollStyles: Array<{
+      element: HTMLElement;
+      properties: Array<{ name: string; value: string; priority: string }>;
+    }> = [];
+
+    const httpURL = (value: string | undefined | null) => {
+      if (!value?.trim()) return undefined;
+      try {
+        const url = new URL(value, document.baseURI);
+        return ['http:', 'https:'].includes(url.protocol)
+          ? url.href
+          : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    const sourceFor = (candidate: HTMLImageElement) =>
+      httpURL(candidate.dataset.fullSrc) ||
+      httpURL(candidate.currentSrc || candidate.getAttribute('src'));
+
+    const restoreScroll = (restoreFocus: boolean) => {
+      if (scrollStyles.length === 0) return;
+      for (const saved of scrollStyles) {
+        saved.element.style.removeProperty('overflow');
+        for (const property of saved.properties) {
+          if (property.value)
+            saved.element.style.setProperty(
+              property.name,
+              property.value,
+              property.priority,
+            );
+        }
+      }
+      scrollStyles = [];
+      if (restoreFocus && trigger?.isConnected)
+        trigger.focus({ preventScroll: true });
+      if (restoreFocus)
+        window.scrollTo({ ...savedScroll, behavior: 'instant' });
+    };
+
+    const updateSize = (center = false) => {
+      if (!ready || !dialog.open) return;
+      const padding = getComputedStyle(viewport);
+      const width = Math.max(
+        1,
+        viewport.clientWidth -
+          parseFloat(padding.paddingLeft) -
+          parseFloat(padding.paddingRight),
+      );
+      const height = Math.max(
+        1,
+        viewport.clientHeight -
+          parseFloat(padding.paddingTop) -
+          parseFloat(padding.paddingBottom),
+      );
+      fitWidth =
+        image.naturalWidth *
+        Math.min(1, width / image.naturalWidth, height / image.naturalHeight);
+      image.style.width = `${fitWidth * zoom}px`;
+      scale.value = `${Math.round(zoom * 100)}%`;
+      zoomOut.disabled = zoom <= 1;
+      zoomIn.disabled = zoom >= 4;
+      reset.disabled = zoom === 1;
+      if (center) {
+        viewport.scrollLeft = Math.max(
+          0,
+          (viewport.scrollWidth - viewport.clientWidth) / 2,
+        );
+        viewport.scrollTop = Math.max(
+          0,
+          (viewport.scrollHeight - viewport.clientHeight) / 2,
+        );
+      }
+    };
+
+    const setZoom = (value: number) => {
+      zoom = Math.max(1, Math.min(4, value));
+      updateSize(true);
+    };
+
+    const finishClose = () => {
+      // A previous session's queued close event must not clear a reopened viewer.
+      if (dialog.open) return;
+      loadController?.abort();
+      ready = false;
+      image.hidden = true;
+      image.removeAttribute('src');
+      image.style.removeProperty('width');
+      restoreScroll(true);
+      trigger = undefined;
+    };
+
+    const openImage = (
+      link: HTMLAnchorElement,
+      candidate: HTMLImageElement,
+      source: string,
+    ) => {
+      if (typeof dialog.showModal !== 'function' || dialog.open) return false;
+      // close() queues its event; finish restoring the old session before saving a new one.
+      if (scrollStyles.length > 0) finishClose();
+      savedScroll = { left: window.scrollX, top: window.scrollY };
+      try {
+        dialog.showModal();
+      } catch {
+        return false;
+      }
+      trigger = link;
+      scrollStyles = [document.documentElement, document.body].map(
+        (element) => ({
+          element,
+          properties: ['overflow', 'overflow-x', 'overflow-y'].map((name) => ({
+            name,
+            value: element.style.getPropertyValue(name),
+            priority: element.style.getPropertyPriority(name),
+          })),
+        }),
+      );
+      for (const saved of scrollStyles)
+        saved.element.style.setProperty('overflow', 'hidden');
+      window.scrollTo({ ...savedScroll, behavior: 'instant' });
+      loadController?.abort();
+      loadController = new AbortController();
+      const loadSignal = loadController.signal;
+      zoom = 1;
+      ready = false;
+      scale.value = '100%';
+      image.hidden = true;
+      image.alt = candidate.alt || '文章图片';
+      original.href = source;
+      status.hidden = false;
+      status.textContent = '正在加载图片…';
+      zoomIn.disabled = zoomOut.disabled = reset.disabled = true;
+      viewport.scrollTo({ top: 0, left: 0 });
+
+      const loaded = () => {
+        if (loadSignal.aborted || ready || !dialog.open) return;
+        if (!image.naturalWidth || !image.naturalHeight) return;
+        ready = true;
+        status.hidden = true;
+        image.hidden = false;
+        updateSize();
+      };
+      image.addEventListener('load', loaded, { signal: loadSignal });
+      image.addEventListener(
+        'error',
+        () => {
+          ready = false;
+          image.hidden = true;
+          status.hidden = false;
+          status.textContent = '图片暂时无法加载，可尝试打开原图。';
+        },
+        { signal: loadSignal },
+      );
+      image.src = source;
+      if (image.complete && image.naturalWidth) loaded();
+      return true;
+    };
+
+    for (const candidate of document.querySelectorAll<HTMLImageElement>(
+      '.article-prose img',
+    )) {
+      if (
+        candidate.closest(
+          '[data-no-zoom], [aria-hidden="true"], [role="presentation"], [role="none"], .katex, math, button, pre, code',
+        )
+      )
+        continue;
+      if (candidate.hasAttribute('alt') && !candidate.alt.trim()) continue;
+      const existing = candidate.closest('a');
+      if (existing && !existing.hasAttribute('data-article-image-trigger'))
+        continue;
+      const source = sourceFor(candidate);
+      if (!source) continue;
+      const link = existing || document.createElement('a');
+      if (!existing) {
+        const content = candidate.closest('picture') || candidate;
+        content.before(link);
+        link.append(content);
+      }
+      link.href = source;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.dataset.articleImageTrigger = '';
+      link.setAttribute('aria-haspopup', 'dialog');
+      link.setAttribute(
+        'aria-label',
+        `放大查看：${candidate.alt || '文章图片'}`,
+      );
+      link.title = '放大查看图片';
+      if (!link.querySelector('.article-image-expand-icon')) {
+        const icon = document.createElement('span');
+        icon.className = 'article-image-expand-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+        link.append(icon);
+      }
+      candidate.addEventListener(
+        'load',
+        () => {
+          const current = sourceFor(candidate);
+          if (current) link.href = current;
+        },
+        { signal },
+      );
+    }
+
+    document.addEventListener(
+      'click',
+      (event) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          event.altKey
+        )
+          return;
+        const link =
+          event.target instanceof Element
+            ? event.target.closest<HTMLAnchorElement>(
+                'a[data-article-image-trigger]',
+              )
+            : null;
+        const candidate = link?.querySelector<HTMLImageElement>('img');
+        if (!link || !candidate) return;
+        const source = sourceFor(candidate);
+        if (source && openImage(link, candidate, source))
+          event.preventDefault();
+      },
+      { signal },
+    );
+    close.addEventListener('click', () => dialog.close(), { signal });
+    dialog.addEventListener('close', finishClose, { signal });
+    dialog.addEventListener(
+      'click',
+      (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        )
+          dialog.close();
+      },
+      { signal },
+    );
+    zoomIn.addEventListener('click', () => setZoom(zoom + 0.5), { signal });
+    zoomOut.addEventListener('click', () => setZoom(zoom - 0.5), { signal });
+    reset.addEventListener('click', () => setZoom(1), { signal });
+    window.addEventListener('resize', () => updateSize(), { signal });
+
+    imageViewerCleanup = () => {
+      controller.abort();
+      loadController?.abort();
+      if (dialog.open) dialog.close();
+      restoreScroll(false);
+      image.removeAttribute('src');
+      image.hidden = true;
+      trigger = undefined;
+    };
+  };
+
+  document.addEventListener('astro:before-swap', cleanupArticleImageViewer);
+  document.addEventListener('astro:page-load', initializeArticleImageViewer);
+</script>

@@ -58,16 +58,34 @@ test('formula input cannot enable unsafe HTML or JavaScript links', async () => 
 
 test('the current reading-notes article renders without formula errors', async () => {
   const article = await readFile(
-    new URL(
-      '../src/content/blog/2026-10-14-Taming-the-Titans-第2节与第3节阅读笔记.md',
-      import.meta.url,
-    ),
+    new URL('../src/content/blog/2026-10-14-taming-titans.md', import.meta.url),
     'utf8',
   );
   const body = article.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+  let inlineCount = 0;
+  let displayCount = 0;
+  markdownToHtml(body, {
+    features: { math: true },
+    mdastPlugins: [
+      {
+        name: 'count-reading-notes-formulas',
+        inlineMath() {
+          inlineCount++;
+        },
+        math() {
+          displayCount++;
+        },
+      },
+    ],
+  });
   const html = await render(body);
-  assert.ok((html.match(/class="katex"/g) ?? []).length > 40);
-  assert.ok((html.match(/class="math-block"/g) ?? []).length > 10);
+  assert.ok(inlineCount + displayCount > 40);
+  assert.ok(displayCount > 0);
+  assert.equal(
+    (html.match(/class="katex"/g) ?? []).length,
+    inlineCount + displayCount,
+  );
+  assert.equal((html.match(/class="math-block"/g) ?? []).length, displayCount);
   assert.doesNotMatch(html, /katex-error/);
   assert.doesNotMatch(html, /<p>\$\$/);
 });
